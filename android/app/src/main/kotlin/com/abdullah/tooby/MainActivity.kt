@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Icon
@@ -30,6 +31,7 @@ class MainActivity : FlutterActivity() {
     private var pipReady = false
     private var isPlaying = false
     private var hasNext = false
+    private var isFullscreen = false
     private var aspect = Rational(16, 9)
     private var receiverRegistered = false
 
@@ -125,6 +127,7 @@ class MainActivity : FlutterActivity() {
                         pipReady = call.argument<Boolean>("ready") ?: false
                         isPlaying = call.argument<Boolean>("playing") ?: false
                         hasNext = call.argument<Boolean>("hasNext") ?: false
+                        isFullscreen = call.argument<Boolean>("fullscreen") ?: false
                         val w = call.argument<Int>("width") ?: 16
                         val h = call.argument<Int>("height") ?: 9
                         aspect = clampAspect(w, h)
@@ -191,7 +194,9 @@ class MainActivity : FlutterActivity() {
             .setActions(listOf(previous, playPause, next))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // Auto-enter PIP on Home / app switch, but only while playing.
-            builder.setAutoEnterEnabled(pipReady)
+            // In fullscreen the activity is locked to landscape, which blocks
+            // auto-enter, so that case is handled in onUserLeaveHint instead.
+            builder.setAutoEnterEnabled(pipReady && !isFullscreen)
             builder.setSeamlessResizeEnabled(true)
         }
         return builder.build()
@@ -217,8 +222,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Android 12+ handles this through setAutoEnterEnabled.
-        if (pipReady && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        // Android 12+ normally uses setAutoEnterEnabled; fullscreen and older
+        // versions enter PIP here.
+        if (pipReady && (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isFullscreen)) {
+            if (isFullscreen) {
+                // Release the landscape lock so the PIP window can be created.
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
             enterPipMode()
         }
     }

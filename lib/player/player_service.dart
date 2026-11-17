@@ -13,6 +13,7 @@ import '../core/utils/format.dart';
 import '../data/models/video_model.dart';
 import '../data/models/watch_history_model.dart';
 import '../providers/video_provider.dart';
+import 'back_coordinator.dart';
 import 'pip_bridge.dart';
 
 /// Panels that slide up inside the player layer.
@@ -286,6 +287,12 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     isFullscreen = true;
     panel = PlayerPanel.none;
     notifyListeners();
+    _updatePip();
+    await _applyFullscreenUi();
+  }
+
+  /// Hides the system bars and rotates to match the video's shape.
+  Future<void> _applyFullscreenUi() async {
     final w = player.state.width ?? 16;
     final h = player.state.height ?? 9;
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -300,6 +307,7 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     if (!isFullscreen) return;
     isFullscreen = false;
     notifyListeners();
+    _updatePip();
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
@@ -411,6 +419,7 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
       width: player.state.width,
       height: player.state.height,
       hasNext: upNext.isNotEmpty,
+      fullscreen: isFullscreen,
     );
   }
 
@@ -418,6 +427,20 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     isInPip = inPip;
     if (inPip) panel = PlayerPanel.none;
     notifyListeners();
+    // Back from PIP into fullscreen: Android unlocked the rotation to enter
+    // PIP, so put the landscape lock and hidden bars back.
+    if (!inPip && isFullscreen) _applyFullscreenUi();
+  }
+
+  /// Whether the Android back button should go to the player
+  /// (close a panel, leave fullscreen, or minimize).
+  bool get wantsBack =>
+      isActive && !isInPip && (panel != PlayerPanel.none || isFullscreen || isExpanded);
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    BackCoordinator.setPlayerWantsBack(wantsBack);
   }
 
   void _onPipAction(String action) {

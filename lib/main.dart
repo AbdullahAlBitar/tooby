@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'core/navigation.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'player/back_coordinator.dart';
 import 'player/player_layer.dart';
 import 'player/player_service.dart';
 import 'presentation/pages/home/home_page.dart';
@@ -64,7 +65,15 @@ class ToobyApp extends StatelessWidget {
       // The player lives above the navigator so it survives page changes.
       builder: (context, child) => Stack(
         children: [
-          child!,
+          // Combine the navigator's "can go back" with the player's, so back
+          // minimizes the player instead of closing the app.
+          NotificationListener<NavigationNotification>(
+            onNotification: (n) {
+              BackCoordinator.setNavigatorCanPop(n.canHandlePop);
+              return true;
+            },
+            child: child!,
+          ),
           const Positioned.fill(child: PlayerLayer()),
         ],
       ),

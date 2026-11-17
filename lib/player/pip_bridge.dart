@@ -40,6 +40,7 @@ class PipBridge {
     int? width,
     int? height,
     bool hasNext = false,
+    bool fullscreen = false,
   }) async {
     if (!isSupported) return;
     try {
@@ -49,6 +50,7 @@ class PipBridge {
         'width': width ?? 16,
         'height': height ?? 9,
         'hasNext': hasNext,
+        'fullscreen': fullscreen,
       });
     } catch (e) {
       debugPrint('PIP update failed: $e');
