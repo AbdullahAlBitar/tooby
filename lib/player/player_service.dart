@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../core/navigation.dart';
 import '../core/utils/format.dart';
 import '../data/models/video_model.dart';
 import '../data/models/watch_history_model.dart';
@@ -34,7 +35,7 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
         _updatePip();
         notifyListeners(); // the layout depends on the video's aspect ratio
       }),
-      player.stream.error.listen((e) => debugPrint('Player error: $e')),
+      player.stream.error.listen(_onPlayerError),
     ]);
 
     PipBridge.instance
@@ -94,7 +95,14 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     final repo = _ref.read(videoRepositoryProvider);
-    final video = await repo.getVideoById(videoId);
+    final VideoModel? video;
+    try {
+      video = await repo.getVideoById(videoId);
+    } catch (e) {
+      debugPrint('Failed to load video $videoId: $e');
+      showAppMessage(kServerUnreachable);
+      return;
+    }
     if (video == null) return;
 
     final token = ++_openToken;
@@ -110,7 +118,10 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     if (expand) isExpanded = true;
     notifyListeners();
 
-    final history = await repo.getWatchHistory(videoId);
+    final history = await repo
+        .getWatchHistory(videoId)
+        .then<WatchHistoryModel?>((h) => h)
+        .catchError((Object _) => null); // start from 0 if it can't be read
     if (token != _openToken) return;
 
     var start = history?.lastPosition ?? Duration.zero;
@@ -472,6 +483,15 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
       case 'forward':
         seekBy(const Duration(seconds: 10));
         break;
+    }
+  }
+
+  void _onPlayerError(String error) {
+    debugPrint('Player error: $error');
+    final path = current?.path ?? '';
+    final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+    if (isNetwork && (error.contains('tcp') || error.contains('Connection') || error.contains('http'))) {
+      showAppMessage(kServerUnreachable);
     }
   }
 

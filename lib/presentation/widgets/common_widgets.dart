@@ -222,8 +222,16 @@ class _Thumbnail extends StatelessWidget {
 
 /// Bottom sheet with actions for a video (play, tags, rename, thumbnail).
 Future<void> showVideoActions(BuildContext context, WidgetRef ref, int videoId) async {
-  final video = await ref.read(videoRepositoryProvider).getVideoById(videoId);
-  if (video == null || !context.mounted) return;
+  final VideoModel video;
+  try {
+    final loaded = await ref.read(videoRepositoryProvider).getVideoById(videoId);
+    if (loaded == null) return;
+    video = loaded;
+  } catch (_) {
+    showAppMessage(kServerUnreachable);
+    return;
+  }
+  if (!context.mounted) return;
 
   await showModalBottomSheet<void>(
     context: context,
@@ -290,8 +298,16 @@ Future<void> showVideoActions(BuildContext context, WidgetRef ref, int videoId) 
 }
 
 Future<void> _showRenameDialog(BuildContext context, WidgetRef ref, int videoId) async {
-  final video = await ref.read(videoRepositoryProvider).getVideoById(videoId);
-  if (video == null || !context.mounted) return;
+  final VideoModel video;
+  try {
+    final loaded = await ref.read(videoRepositoryProvider).getVideoById(videoId);
+    if (loaded == null) return;
+    video = loaded;
+  } catch (_) {
+    showAppMessage(kServerUnreachable);
+    return;
+  }
+  if (!context.mounted) return;
   final controller = TextEditingController(text: video.title);
   final messenger = ScaffoldMessenger.of(context);
 

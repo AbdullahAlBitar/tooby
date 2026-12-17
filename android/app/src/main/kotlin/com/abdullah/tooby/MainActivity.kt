@@ -135,6 +135,20 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "enterPip" -> result.success(enterPipMode())
+                    "startServerService" -> {
+                        val intent = Intent(this@MainActivity, ServerKeepAliveService::class.java)
+                            .putExtra("url", call.argument<String>("url") ?: "")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            startForegroundService(intent)
+                        } else {
+                            startService(intent)
+                        }
+                        result.success(null)
+                    }
+                    "stopServerService" -> {
+                        stopService(Intent(this@MainActivity, ServerKeepAliveService::class.java))
+                        result.success(null)
+                    }
                     "requestAudioFocus" -> {
                         requestAudioFocus()
                         result.success(null)

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
@@ -47,12 +50,35 @@ class LocalNetworkServer {
     
     final info = NetworkInfo();
     final ip = await info.getWifiIP();
-    return ip != null ? 'http://$ip:${_server!.port}' : null;
+    final url = ip != null ? 'http://$ip:${_server!.port}' : null;
+    await _keepAlive(true, url);
+    return url;
   }
 
   Future<void> stop() async {
     await _server?.close();
     _server = null;
+    await _keepAlive(false, null);
+  }
+
+  static const _channel = MethodChannel('com.abdullah.tooby/pip');
+
+  /// On Android, runs a foreground service while sharing so the system does
+  /// not freeze the app (and the server) when it goes to the background or
+  /// the screen turns off.
+  Future<void> _keepAlive(bool on, String? url) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      if (on) {
+        // Android 13+ needs this for the "sharing" notification to show.
+        await Permission.notification.request();
+        await _channel.invokeMethod('startServerService', {'url': url ?? ''});
+      } else {
+        await _channel.invokeMethod('stopServerService');
+      }
+    } catch (e) {
+      debugPrint('Server keep-alive failed: $e');
+    }
   }
 
   bool get isRunning => _server != null;
@@ -161,7 +187,7 @@ class LocalNetworkServer {
 
     router.get('/api/tags', (Request request) async {
       final list = await tagRepository.getAllTags();
-      return Response.ok(jsonEncode(list.map((v) => v.toMap()).toList()), headers: {'content-type': 'application/json'});
+      return Response.ok(jsonEncode(list.map((v) => v.toJson()).toList()), headers: {'content-type': 'application/json'});
     });
 
     router.get('/api/tags_with_count', (Request request) async {
@@ -206,7 +232,7 @@ class LocalNetworkServer {
 
     router.get('/api/tags/video/<id>', (Request request, String id) async {
       final list = await tagRepository.getTagsForVideo(int.parse(id));
-      return Response.ok(jsonEncode(list.map((v) => v.toMap()).toList()), headers: {'content-type': 'application/json'});
+      return Response.ok(jsonEncode(list.map((v) => v.toJson()).toList()), headers: {'content-type': 'application/json'});
     });
 
     router.get('/api/videos/tag/<id>', (Request request, String id) async {
@@ -221,7 +247,14 @@ class LocalNetworkServer {
 
     router.get('/api/random_tag_type', (Request request) async {
       final data = await tagRepository.getRandomTagTypeWithVideos();
-      return Response.ok(jsonEncode(data ?? {}), headers: {'content-type': 'application/json'});
+      // VideoModel objects can't be JSON-encoded directly; send them as maps.
+      final body = data == null
+          ? <String, dynamic>{}
+          : {
+              ...data,
+              'videos': (data['videos'] as List<VideoModel>).map((v) => v.toMap()).toList(),
+            };
+      return Response.ok(jsonEncode(body), headers: {'content-type': 'application/json'});
     });
   }
 

@@ -60,6 +60,7 @@ class ToobyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       navigatorKey: rootNavigatorKey,
+      scaffoldMessengerKey: rootMessengerKey,
       navigatorObservers: [RootRouteObserver.instance],
       initialRoute: '/',
       // The player lives above the navigator so it survives page changes.

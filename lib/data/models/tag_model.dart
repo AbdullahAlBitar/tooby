@@ -21,6 +21,18 @@ class TagModel {
     };
   }
 
+  /// Everything, including the joined type name and video count.
+  /// Used by the network server (toMap() only has the table's columns).
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'type_id': typeId ?? 1,
+      'type_name': typeName,
+      'video_count': videoCount,
+    };
+  }
+
   factory TagModel.fromMap(Map<String, dynamic> map) {
     return TagModel(
       id: map['id'],

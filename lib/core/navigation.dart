@@ -4,6 +4,22 @@ import 'package:flutter/material.dart';
 /// the navigator) can push pages such as the tag feed.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// App-wide snackbar host, so services (like the player) can show messages.
+final GlobalKey<ScaffoldMessengerState> rootMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+/// Shows a short message at the bottom of the app.
+void showAppMessage(String text) {
+  rootMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
+
+/// Message for when a network-client request fails.
+const String kServerUnreachable =
+    "Can't reach the other device. Keep Tooby open there with sharing on, "
+    'and check both are on the same Wi-Fi.';
+
 /// Tracks whether the root navigator is showing its first page (the one with
 /// the bottom navigation bar), so the mini-player can sit above that bar.
 class RootRouteObserver extends NavigatorObserver {
