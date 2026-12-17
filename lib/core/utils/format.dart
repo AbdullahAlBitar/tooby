@@ -18,3 +18,16 @@ Duration? parseDurationString(String? value) {
   }
   return Duration(seconds: seconds);
 }
+
+/// 1536 -> "1.5 KB", 734003200 -> "700 MB", 1.5e9 -> "1.4 GB".
+String formatBytes(int bytes) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  final text = value >= 100 || i == 0 ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+  return '$text ${units[i]}';
+}

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:path/path.dart' as p;
 import '../data/models/video_model.dart';
 import '../data/models/tag_model.dart';
@@ -71,8 +72,16 @@ class VideoScannerService {
     // Extract duration and calculate thumbnail offset
     String? durationStr;
     int? thumbOffsetMs;
+    int? width;
+    int? height;
+    int? size;
+    try {
+      size = await file.length();
+    } catch (_) {}
     try {
       final info = await _videoInfo.getVideoInfo(path);
+      width = info?.width;
+      height = info?.height;
       if (info != null && info.duration != null) {
         durationStr = _formatDuration(info.duration!);
         // Pick a point at 10% of the video, max 20 seconds, min 1 second
@@ -92,6 +101,9 @@ class VideoScannerService {
       title: title,
       duration: durationStr,
       thumbnail: thumbnailPath,
+      size: size,
+      width: width,
+      height: height,
     );
 
     final int videoId = await _videoRepository.insertVideo(video);
@@ -142,22 +154,59 @@ class VideoScannerService {
     return newThumb;
   }
 
-  Future<void> refreshAllDurations() async {
-    final List<VideoModel> videos = await _videoRepository.getAllVideos();
-    for (var video in videos) {
-      if (video.duration == null || video.duration!.isEmpty) {
+  /// Fills in any missing duration, file size and resolution.
+  /// Returns how many videos were updated.
+  Future<int> refreshAllDurations() async {
+    if (_refreshing) return 0;
+    _refreshing = true;
+    var updated = 0;
+    try {
+      final List<VideoModel> videos = await _videoRepository.getAllVideos();
+      for (var video in videos) {
+        final missingDuration = video.duration == null || video.duration!.isEmpty;
+        if (!missingDuration && !video.needsMetadata) continue;
+        var v = video;
         try {
-          final info = await _videoInfo.getVideoInfo(video.path);
-          if (info != null && info.duration != null) {
-            final String durationStr = _formatDuration(info.duration!);
-            await _videoRepository.updateVideo(video.copyWith(duration: durationStr));
+          final file = File(video.path);
+          if (!await file.exists()) continue;
+          if (v.size == null) v = v.copyWith(size: await file.length());
+          // The native reader only exists on Android/iOS; skip it once it
+          // has failed so desktop scans stay fast.
+          if (_videoInfoWorks && (missingDuration || v.width == null || v.height == null)) {
+            try {
+              final info = await _videoInfo.getVideoInfo(video.path);
+              if (info != null) {
+                v = v.copyWith(
+                  width: info.width,
+                  height: info.height,
+                  duration: missingDuration && info.duration != null
+                      ? _formatDuration(info.duration!)
+                      : null,
+                );
+              }
+            } on MissingPluginException {
+              _videoInfoWorks = false;
+            }
+          }
+          if (v.size != video.size ||
+              v.width != video.width ||
+              v.height != video.height ||
+              v.duration != video.duration) {
+            await _videoRepository.updateVideo(v);
+            updated++;
           }
         } catch (e) {
-          debugPrint('Error refreshing duration for ${video.path}: $e');
+          debugPrint('Error refreshing info for ${video.path}: $e');
         }
       }
+    } finally {
+      _refreshing = false;
     }
+    return updated;
   }
+
+  bool _refreshing = false;
+  bool _videoInfoWorks = true;
 
   Future<void> syncFolderTags() async {
     final List<VideoModel> videos = await _videoRepository.getAllVideos();

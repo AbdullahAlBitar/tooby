@@ -19,7 +19,7 @@ class DatabaseHelper {
     String path = join(await getDatabasesPath(), 'tooby.db');
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await _onCreate(db, version);
       },
@@ -37,7 +37,10 @@ class DatabaseHelper {
         path TEXT UNIQUE,
         title TEXT,
         duration TEXT,
-        thumbnail TEXT
+        thumbnail TEXT,
+        size INTEGER,
+        width INTEGER,
+        height INTEGER
       )
     ''');
 
@@ -94,6 +97,12 @@ class DatabaseHelper {
 
       // 3. Alter tags table to add type_id column
       await db.execute('ALTER TABLE tags ADD COLUMN type_id INTEGER DEFAULT 1 REFERENCES tag_types(id) ON DELETE SET DEFAULT');
+    }
+    if (oldVersion < 3) {
+      // File size and resolution, used for sorting by size / quality.
+      await db.execute('ALTER TABLE videos ADD COLUMN size INTEGER');
+      await db.execute('ALTER TABLE videos ADD COLUMN width INTEGER');
+      await db.execute('ALTER TABLE videos ADD COLUMN height INTEGER');
     }
   }
 

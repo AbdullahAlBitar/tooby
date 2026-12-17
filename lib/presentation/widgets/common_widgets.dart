@@ -8,6 +8,8 @@ import '../../core/navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/video_model.dart';
 import '../../player/player_service.dart';
+import '../../core/utils/format.dart';
+import '../../providers/sort_provider.dart';
 import '../../providers/video_provider.dart';
 import '../../services/video_actions.dart';
 import 'video_preview_widget.dart';
@@ -29,6 +31,9 @@ class VideoCard extends ConsumerStatefulWidget {
   /// Enables the watch-progress bar and the ⋮ menu.
   final int? videoId;
 
+  /// Small badges on the thumbnail's top-left, e.g. "1080p", "1.2 GB".
+  final List<String> labels;
+
   const VideoCard({
     super.key,
     required this.title,
@@ -36,6 +41,7 @@ class VideoCard extends ConsumerStatefulWidget {
     this.duration,
     this.videoPath,
     this.videoId,
+    this.labels = const [],
     required this.onTap,
   });
 
@@ -106,6 +112,7 @@ class _VideoCardState extends ConsumerState<VideoCard> {
                         thumbnail: widget.thumbnail,
                         duration: widget.duration,
                         progress: progress,
+                        labels: widget.labels,
                       ),
               ),
             ),
@@ -156,8 +163,9 @@ class _Thumbnail extends StatelessWidget {
   final String? thumbnail;
   final String? duration;
   final double? progress;
+  final List<String> labels;
 
-  const _Thumbnail({this.thumbnail, this.duration, this.progress});
+  const _Thumbnail({this.thumbnail, this.duration, this.progress, this.labels = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +187,28 @@ class _Thumbnail extends StatelessWidget {
           )
         else
           const Center(child: Icon(Icons.movie_outlined, color: AppColors.outline, size: 40)),
+        if (labels.isNotEmpty)
+          Positioned(
+            left: 6,
+            top: 6,
+            child: Row(
+              children: [
+                for (final l in labels)
+                  Container(
+                    margin: const EdgeInsets.only(right: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      l,
+                      style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         if (duration != null)
           Positioned(
             right: 6,
@@ -386,6 +416,8 @@ class VideoGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final extraBottom = miniPlayerPadding(ref);
+    final sort = ref.watch(videoSortProvider);
+    final videos = sort.apply(this.videos);
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 12.0;
@@ -409,6 +441,10 @@ class VideoGrid extends ConsumerWidget {
               duration: v.duration,
               videoPath: v.path,
               videoId: v.id,
+              labels: [
+                if (v.qualityLabel != null) v.qualityLabel!,
+                if (sort.field == VideoSortField.size && v.size != null) formatBytes(v.size!),
+              ],
               onTap: () => openVideo(context, ref, v.id!),
             );
           },

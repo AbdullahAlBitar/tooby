@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/sort_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/tag_type_model.dart';
@@ -81,6 +82,7 @@ class LibraryPage extends ConsumerWidget {
           ],
         ),
         actions: [
+          const SortButton(),
           if (isScanning)
             const Padding(
               padding: EdgeInsets.only(right: 16.0),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/sort_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/video_model.dart';
 import '../../widgets/common_widgets.dart';
@@ -46,6 +47,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       appBar: AppBar(
         title: const Text('Filter Videos', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
+          const SortButton(),
           IconButton(
             icon: Icon(_filtersExpanded ? Icons.expand_less : Icons.expand_more, color: AppColors.primary),
             onPressed: () {

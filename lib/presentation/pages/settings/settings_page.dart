@@ -65,16 +65,16 @@ class SettingsPage extends ConsumerWidget {
           _buildSettingItem(
             context,
             icon: Icons.timer_outlined,
-            title: "Refresh Durations",
-            subtitle: "Update video duration metadata",
+            title: "Refresh Video Info",
+            subtitle: "Fill in missing duration, size and quality",
             onTap: () async {
               ref.read(isScanningProvider.notifier).state = true;
               try {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Refreshing durations...")));
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Refreshing video info...")));
                 await ref.read(videoScannerServiceProvider).refreshAllDurations();
                 ref.invalidate(allVideosProvider);
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Durations refreshed!")));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Video info refreshed!")));
                 }
               } finally {
                 ref.read(isScanningProvider.notifier).state = false;

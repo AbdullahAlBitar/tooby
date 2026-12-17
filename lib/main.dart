@@ -13,6 +13,7 @@ import 'player/back_coordinator.dart';
 import 'player/player_layer.dart';
 import 'player/player_service.dart';
 import 'presentation/pages/home/home_page.dart';
+import 'providers/sort_provider.dart';
 import 'presentation/pages/library/library_page.dart';
 import 'presentation/pages/search/search_page.dart';
 import 'presentation/pages/settings/network_settings_page.dart';
@@ -48,6 +49,9 @@ void main() {
       child: const ToobyApp(),
     ),
   );
+  // Fill in size/quality for videos scanned before those were stored,
+  // quietly in the background once the app has settled.
+  Future.delayed(const Duration(seconds: 3), () => backfillVideoInfo(container));
 }
 
 class ToobyApp extends StatelessWidget {

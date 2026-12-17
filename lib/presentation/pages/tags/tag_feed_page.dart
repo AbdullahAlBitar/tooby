@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/sort_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../providers/video_provider.dart';
 import '../../widgets/common_widgets.dart';
@@ -28,6 +29,7 @@ class TagFeedPage extends ConsumerWidget {
           ],
         ),
         actions: [
+          const SortButton(),
           IconButton(
             tooltip: 'Play all (shuffle)',
             icon: const Icon(Icons.shuffle_rounded, color: AppColors.primary),
