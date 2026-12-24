@@ -60,7 +60,17 @@ class HomePage extends ConsumerWidget {
           ref.invalidate(watchProgressProvider);
           await ref.read(recentVideosProvider.future);
         },
-        child: ListView(
+        child: recentVideosAsync.hasError && !recentVideosAsync.isLoading
+            ? LoadErrorView(
+                error: recentVideosAsync.error!,
+                onRetry: () {
+                  ref.invalidate(randomTagTypeVideosProvider);
+                  ref.invalidate(continueWatchingProvider);
+                  ref.invalidate(recentVideosProvider);
+                  ref.invalidate(watchProgressProvider);
+                },
+              )
+            : ListView(
           padding: EdgeInsets.only(top: 8, bottom: 24 + miniPlayerPadding(ref)),
           children: [
             // Continue watching

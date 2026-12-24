@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import 'player/back_coordinator.dart';
 import 'player/player_layer.dart';
 import 'player/player_service.dart';
 import 'presentation/pages/home/home_page.dart';
+import 'providers/network_provider.dart';
 import 'providers/sort_provider.dart';
 import 'presentation/pages/library/library_page.dart';
 import 'presentation/pages/search/search_page.dart';
@@ -29,7 +31,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
 
-  if (Platform.isWindows || Platform.isLinux) {
+  if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
@@ -51,7 +53,9 @@ void main() {
   );
   // Fill in size/quality for videos scanned before those were stored,
   // quietly in the background once the app has settled.
-  Future.delayed(const Duration(seconds: 3), () => backfillVideoInfo(container));
+  if (!kClientOnly) {
+    Future.delayed(const Duration(seconds: 3), () => backfillVideoInfo(container));
+  }
 }
 
 class ToobyApp extends StatelessWidget {
@@ -85,7 +89,7 @@ class ToobyApp extends StatelessWidget {
       onGenerateRoute: (settings) {
         switch (settings.name) {
           case '/':
-            return MaterialPageRoute(builder: (_) => const MainNavigationScreen());
+            return MaterialPageRoute(builder: (_) => const _ClientGate());
           case '/library':
             return MaterialPageRoute(builder: (_) => const LibraryPage());
           case '/tags':
@@ -115,10 +119,24 @@ class ToobyApp extends StatelessWidget {
           case '/manage-tag-types':
             return MaterialPageRoute(builder: (_) => const ManageTagTypesPage());
           default:
-            return MaterialPageRoute(builder: (_) => const MainNavigationScreen());
+            return MaterialPageRoute(builder: (_) => const _ClientGate());
         }
       },
     );
+  }
+}
+
+/// On web the app can only stream from another device, so it shows the
+/// connect screen until a server is set.
+class _ClientGate extends ConsumerWidget {
+  const _ClientGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (kClientOnly && !ref.watch(networkStateProvider).isClient) {
+      return const NetworkSettingsPage(standalone: true);
+    }
+    return const MainNavigationScreen();
   }
 }
 

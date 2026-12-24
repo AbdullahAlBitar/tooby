@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -31,6 +32,9 @@ class SettingsPage extends ConsumerWidget {
             title: "Clear Watch History",
             onTap: () => _showClearHistoryDialog(context, ref),
           ),
+          // Library maintenance works on local files, which the web
+          // version (client only) doesn't have.
+          if (!kIsWeb) ...[
           const Divider(color: AppColors.outlineVariant),
           SwitchListTile(
             title: const Text("Auto-tag by Folder Name", style: TextStyle(fontWeight: FontWeight.w600)),
@@ -113,12 +117,13 @@ class SettingsPage extends ConsumerWidget {
             subtitle: "Import tags & metadata from a JSON file",
             onTap: () => _importBackup(context, ref),
           ),
+          ],
           const Divider(color: AppColors.outlineVariant),
           _buildSettingItem(
             context,
             icon: Icons.info_outline,
             title: "About Tooby",
-            subtitle: "Version 1.0.0+3 • Offline Video Player",
+            subtitle: "Version 3.3.1+4 • Offline Video Player",
             onTap: () {},
           ),
         ],

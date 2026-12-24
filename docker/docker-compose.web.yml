@@ -1,0 +1,7 @@
+services:
+  tooby-web:
+    image: tooby-web:latest
+    container_name: tooby-web
+    ports:
+      - "5173:80"
+    restart: unless-stopped

@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../data/models/video_model.dart';
 import '../../player/player_service.dart';
 import '../../core/utils/format.dart';
+import '../../providers/network_provider.dart';
 import '../../providers/sort_provider.dart';
 import '../../providers/video_provider.dart';
 import '../../services/video_actions.dart';
@@ -450,6 +451,59 @@ class VideoGrid extends ConsumerWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Friendly replacement for raw load errors. In client mode it explains that
+/// the sharing device can't be reached and offers Retry / Change server.
+class LoadErrorView extends ConsumerWidget {
+  final Object error;
+  final VoidCallback onRetry;
+
+  const LoadErrorView({super.key, required this.error, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final network = ref.watch(networkStateProvider);
+    final text = network.isClient
+        ? "Can't reach ${network.serverUrl}.\n"
+            'Make sure the other device is on the same Wi-Fi, Tooby is open '
+            'there and "Start Server" is on.'
+        : 'Something went wrong:\n$error';
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(network.isClient ? Icons.wifi_off_rounded : Icons.error_outline,
+                size: 48, color: AppColors.outline),
+            const SizedBox(height: 16),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.onSurfaceVariant)),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                ),
+                if (network.isClient)
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed('/network-settings'),
+                    icon: const Icon(Icons.settings_ethernet_rounded),
+                    label: const Text('Change server'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

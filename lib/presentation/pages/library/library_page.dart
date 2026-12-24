@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/network_provider.dart';
 import '../../../providers/sort_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/theme/app_colors.dart';
@@ -83,7 +84,9 @@ class LibraryPage extends ConsumerWidget {
         ),
         actions: [
           const SortButton(),
-          if (isScanning)
+          if (kClientOnly)
+            const SizedBox.shrink()
+          else if (isScanning)
             const Padding(
               padding: EdgeInsets.only(right: 16.0),
               child: SizedBox(
@@ -151,6 +154,12 @@ class LibraryPage extends ConsumerWidget {
                 // If there are no videos AT ALL in the DB, show empty state
                 final allVideos = ref.read(allVideosProvider).valueOrNull ?? [];
                 if (allVideos.isEmpty) {
+                  if (kClientOnly) {
+                    return const Center(
+                      child: Text('No videos on the connected device.',
+                          style: TextStyle(color: AppColors.onSurfaceVariant)),
+                    );
+                  }
                   return _buildEmptyState(context, ref, isScanning);
                 }
 
@@ -177,7 +186,15 @@ class LibraryPage extends ConsumerWidget {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text("Error: $err")),
+              error: (err, stack) => LoadErrorView(
+                error: err,
+                onRetry: () {
+                  ref.invalidate(allVideosProvider);
+                  ref.invalidate(libraryFilteredVideosProvider);
+                  ref.invalidate(allTagTypesProvider);
+                  ref.invalidate(allTagsProvider);
+                },
+              ),
             ),
           ),
         ],

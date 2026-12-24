@@ -1,0 +1,3 @@
+*
+!build/web/**
+!docker/nginx-web.conf

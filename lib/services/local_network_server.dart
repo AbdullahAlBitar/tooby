@@ -86,7 +86,10 @@ class LocalNetworkServer {
   Map<String, String> _corsHeaders() => {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Origin, Content-Type',
+    'Access-Control-Allow-Headers': 'Origin, Content-Type, Range',
+    'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges',
+    // Lets Chrome (web version) call a server on the local network.
+    'Access-Control-Allow-Private-Network': 'true',
   };
 
   void _setupVideoRoutes(Router router) {
@@ -258,6 +261,18 @@ class LocalNetworkServer {
     });
   }
 
+  static String _mimeFor(String path) {
+    final p = path.toLowerCase();
+    if (p.endsWith('.mp4') || p.endsWith('.m4v')) return 'video/mp4';
+    if (p.endsWith('.webm')) return 'video/webm';
+    if (p.endsWith('.mkv')) return 'video/x-matroska';
+    if (p.endsWith('.mov')) return 'video/quicktime';
+    if (p.endsWith('.avi')) return 'video/x-msvideo';
+    if (p.endsWith('.png')) return 'image/png';
+    if (p.endsWith('.jpg') || p.endsWith('.jpeg')) return 'image/jpeg';
+    return 'application/octet-stream';
+  }
+
   void _setupFileRoutes(Router router) {
     router.get('/stream/file', (Request request) async {
       final path = request.url.queryParameters['path'];
@@ -283,7 +298,7 @@ class LocalNetworkServer {
           body: file.openRead(start, actualEnd + 1),
           headers: {
             'Accept-Ranges': 'bytes',
-            'Content-Type': path.endsWith('.mp4') ? 'video/mp4' : 'application/octet-stream',
+            'Content-Type': _mimeFor(path),
             'Content-Length': contentLength.toString(),
             'Content-Range': 'bytes $start-$actualEnd/$totalLength',
           },
@@ -293,7 +308,7 @@ class LocalNetworkServer {
           file.openRead(),
           headers: {
             'Accept-Ranges': 'bytes',
-            'Content-Type': path.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg',
+            'Content-Type': _mimeFor(path),
             'Content-Length': totalLength.toString(),
           },
         );

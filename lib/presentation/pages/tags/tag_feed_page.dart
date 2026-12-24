@@ -51,7 +51,10 @@ class TagFeedPage extends ConsumerWidget {
           return VideoGrid(videos: videos);
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text("Error: $err")),
+        error: (err, _) => LoadErrorView(
+          error: err,
+          onRetry: () => ref.invalidate(videosForTagProvider(tagId)),
+        ),
       ),
     );
   }

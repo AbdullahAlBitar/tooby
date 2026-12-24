@@ -1,0 +1,8 @@
+{
+  "image": "abdullahalbitar/albitar",
+  "name": "tooby-web",
+  "private": true,
+  "platform": "linux/amd64",
+  "branch": "main",
+  "test": "bash scripts/smoke-test.sh"
+}

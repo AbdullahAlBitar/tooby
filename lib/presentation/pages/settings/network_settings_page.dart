@@ -12,7 +12,10 @@ final localServerProvider = Provider<LocalNetworkServer>((ref) {
 });
 
 class NetworkSettingsPage extends ConsumerStatefulWidget {
-  const NetworkSettingsPage({super.key});
+  /// Shown as the web version's start screen (no back button).
+  final bool standalone;
+
+  const NetworkSettingsPage({super.key, this.standalone = false});
 
   @override
   ConsumerState<NetworkSettingsPage> createState() => _NetworkSettingsPageState();
@@ -27,9 +30,21 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   void initState() {
     super.initState();
     _checkServerState();
+    NetworkStateNotifier.lastServerUrl().then((url) {
+      if (url != null && mounted && _clientIpController.text.isEmpty) {
+        _clientIpController.text = url.replaceFirst(RegExp(r'^https?://'), '');
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clientIpController.dispose();
+    super.dispose();
   }
 
   void _checkServerState() {
+    if (kClientOnly) return;
     final server = ref.read(localServerProvider);
     _isServerRunning = server.isRunning;
     if (_isServerRunning) {
@@ -59,7 +74,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     final ip = _clientIpController.text.trim();
     if (ip.isEmpty) return;
     
-    final url = ip.startsWith('http') ? ip : 'http://$ip';
+    final url = NetworkStateNotifier.normalizeUrl(ip);
     ref.read(networkStateProvider.notifier).setClientMode(url);
     
     ScaffoldMessenger.of(context).showSnackBar(
@@ -69,6 +84,11 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
 
   void _disconnectClient() {
     ref.read(networkStateProvider.notifier).setLocalMode();
+    if (kClientOnly) {
+      // Back to the connect screen.
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Disconnected. Returned to Local Mode.')),
     );
@@ -79,14 +99,26 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     final networkState = ref.watch(networkStateProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Network Streaming')),
+      appBar: AppBar(
+        title: Text(widget.standalone ? 'Tooby' : 'Network Streaming'),
+        automaticallyImplyLeading: !widget.standalone,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Server Section
-            Card(
+            if (kClientOnly)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 16),
+                child: Text(
+                  'The web version streams from your phone or PC. On that device open '
+                  'Settings → Network Streaming, turn on "Start Server", then enter '
+                  'the address it shows below.',
+                ),
+              ),
+            // Server Section (needs local files, so not on web)
+            if (!kClientOnly) Card(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
@@ -123,8 +155,8 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            
+            if (!kClientOnly) const SizedBox(height: 24),
+
             // Client Section
             Card(
               child: Padding(
@@ -147,6 +179,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                     ] else ...[
                       TextField(
                         controller: _clientIpController,
+                        onSubmitted: (_) => _connectAsClient(),
                         decoration: const InputDecoration(
                           labelText: 'Server IP Address (e.g., 192.168.1.5:8080)',
                           border: OutlineInputBorder(),

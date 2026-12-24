@@ -150,7 +150,14 @@ class TagPage extends ConsumerWidget {
           error: (err, _) => Center(child: Text("Error loading tags: $err")),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text("Error loading tag types: $err")),
+        error: (err, _) => LoadErrorView(
+          error: err,
+          onRetry: () {
+            ref.invalidate(allTagTypesProvider);
+            ref.invalidate(allTagsWithCountProvider);
+            ref.invalidate(allTagsProvider);
+          },
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
