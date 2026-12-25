@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,10 +134,17 @@ class PlayerService extends ChangeNotifier with WidgetsBindingObserver {
     _lastSaved = start;
 
     await player.setPlaylistMode(loop ? PlaylistMode.single : PlaylistMode.none);
-    await player.open(
-      Media(video.path, start: start > const Duration(seconds: 2) ? start : null),
-      play: true,
-    );
+    final resume = start > const Duration(seconds: 2);
+    if (kIsWeb && resume) {
+      // On web, media_kit never reports a position before `Media.start`, so
+      // the timeline would freeze when rewinding past it. Seek instead.
+      await player.open(Media(video.path), play: false);
+      if (token != _openToken) return;
+      await player.seek(start);
+      await player.play();
+    } else {
+      await player.open(Media(video.path, start: resume ? start : null), play: true);
+    }
 
     _loadUpNext(video);
     _updatePip();

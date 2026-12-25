@@ -123,7 +123,7 @@ class SettingsPage extends ConsumerWidget {
             context,
             icon: Icons.info_outline,
             title: "About Tooby",
-            subtitle: "Version 3.3.1+4 • Offline Video Player",
+            subtitle: "Version 3.3.2+5 • Offline Video Player",
             onTap: () {},
           ),
         ],
